@@ -1342,7 +1342,13 @@ int main(int argc, char *argv[])
             bool ok = !isDirectory && (
                 mapName.isEmpty() ||
                 fileInfo.baseName().startsWith(mapName, Qt::CaseInsensitive) ||
-                mapName[mapName.size()-1]=='$' && mapName.mid(0,mapName.size()-1)==fileInfo.baseName());
+                // Exact match ("name$") must be case-insensitive like TA's own HPI
+                // lookup: a map whose display name differs only in case from its
+                // .ota name (e.g. "[Sym] Mist Falls" vs "[SYM] Mist Falls") otherwise
+                // resolves to nothing, so gpgnet4ta sends an empty MapDetails and the
+                // server marks the game BAD_MAP (game 206392).
+                mapName[mapName.size()-1]=='$' &&
+                    mapName.mid(0,mapName.size()-1).compare(fileInfo.baseName(), Qt::CaseInsensitive)==0);
             return ok;
         });
 
