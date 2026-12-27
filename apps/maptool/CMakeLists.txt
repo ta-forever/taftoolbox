@@ -1,7 +1,7 @@
 add_executable(maptool
     maptool.cpp)
 
-target_include_directories(taflib 
+target_include_directories(maptool
     PUBLIC
     ${CMAKE_SOURCE_DIR}/libs
 )

@@ -1,0 +1,49 @@
+# Separate from build.yml so that a wait for a scarce macOS runner can't hold up or fail
+# the Windows/Linux release. If no runner turns up, run build-macos-arm64.sh on a Mac and
+# add the tarball to the release by hand.
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BUILD_TAG: macos-arm64
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      QT_PREFIX: ${{ github.workspace }}/qt-static
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Cache static Qt
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.QT_PREFIX }}
+        key: qt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('build-macos-arm64.sh') }}
+
+    - name: Build
+      run: |
+        mkdir -p build-$BUILD_TAG && cd build-$BUILD_TAG
+        bash ../build-macos-arm64.sh
+        bin/maptool --help
+        bin/compare_assets --help
+        tar -zcf taftoolbox-$BUILD_TAG.tar.gz bin/*
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: taftoolbox-${{ env.BUILD_TAG }}
+        path: build-${{ env.BUILD_TAG }}/taftoolbox-${{ env.BUILD_TAG }}.tar.gz
+
+    - name: Add to release
+      uses: softprops/action-gh-release@v2
+      if: startsWith(github.ref, 'refs/tags/')
+      with:
+        files: build-${{ env.BUILD_TAG }}/taftoolbox-${{ env.BUILD_TAG }}.tar.gz
